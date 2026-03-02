@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>S-Corp Gambling Tax Calculator</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0f1117; color: #e2e8f0; padding: 20px; }
+.header { text-align: center; padding: 40px 20px 30px; }
+.header h1 { font-size: 2rem; font-weight: 700; background: linear-gradient(135deg, #60a5fa, #a78bfa, #f472b6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: 8px; }
+.header p { color: #94a3b8; }
+.container { max-width: 1100px; margin: 0 auto; }
+.state-warning { display: none; background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.4); border-radius: 12px; padding: 16px 20px; margin-bottom: 24px; font-size: 0.88rem; line-height: 1.7; }
+.warn-title { font-weight: 700; color: #f87171; margin-bottom: 6px; }
+.state-warning p { color: #fca5a5; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+.card { background: #1e2130; border: 1px solid #2d3148; border-radius: 16px; padding: 24px; }
+.card h2 { font-size: 0.82rem; font-weight: 600; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 18px; }
+.form-group { margin-bottom: 14px; }
+label { display: block; font-size: 0.8rem; color: #94a3b8; margin-bottom: 5px; }
+input, select { width: 100%; background: #0f1117; border: 1px solid #2d3148; border-radius: 8px; padding: 9px 13px; color: #e2e8f0; font-size: 0.9rem; outline: none; }
+input:focus, select:focus { border-color: #60a5fa; }
+select option { background: #1e2130; }
+.dw { position: relative; }
+.dw span { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: #64748b; font-size: 0.88rem; pointer-events: none; }
+.dw input { padding-left: 22px; }
+.results-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+.result-card { background: #1e2130; border: 1px solid #2d3148; border-radius: 16px; padding: 20px; }
+.result-card h3 { font-size: 0.78rem; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 16px; }
+.rrow { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #1a1e2e; font-size: 0.87rem; }
+.rrow:last-child { border-bottom: none; }
+.rl { color: #94a3b8; }
+.rv { font-weight: 600; }
+.rv.red { color: #f87171; }
+.rv.blue { color: #60a5fa; font-size: 1rem; }
+.savings-banner { background: linear-gradient(135deg, rgba(96,165,250,0.12), rgba(167,139,250,0.12)); border: 1px solid rgba(96,165,250,0.3); border-radius: 16px; padding: 28px; text-align: center; margin-bottom: 24px; }
+.slabel { font-size: 0.82rem; color: #94a3b8; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; }
+.samount { font-size: 3rem; font-weight: 800; background: linear-gradient(135deg, #60a5fa, #a78bfa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; line-height: 1; margin-bottom: 6px; }
+.ssub { color: #64748b; font-size: 0.82rem; }
+.breakdown-card { background: #1e2130; border: 1px solid #2d3148; border-radius: 16px; padding: 22px; margin-bottom: 24px; }
+.breakdown-card h2 { font-size: 0.8rem; font-weight: 600; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 16px; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-size: 0.73rem; color: #64748b; font-weight: 600; text-transform: uppercase; padding: 7px 10px; border-bottom: 1px solid #2d3148; }
+th:not(:first-child) { text-align: right; }
+td { padding: 9px 10px; font-size: 0.84rem; color: #94a3b8; border-bottom: 1px solid #1a1e2e; }
+td:not(:first-child) { text-align: right; }
+tr:last-child td { border-bottom: none; font-weight: 700; color: #e2e8f0; }
+.neg { color: #f87171 !important; }
+.pos { color: #4ade80 !important; }
+.ct-box { background: rgba(251,191,36,0.07); border: 1px solid rgba(251,191,36,0.25); border-radius: 10px; padding: 14px 16px; margin-top: 16px; font-size: 0.82rem; line-height: 1.75; color: #fcd34d; display:none; }
+.ct-box strong { color: #fbbf24; }
+.note { background: rgba(96,165,250,0.06); border: 1px solid rgba(96,165,250,0.15); border-radius: 8px; padding: 9px 12px; font-size: 0.76rem; color: #60a5fa; margin-top: 10px; }
+.disc { text-align: center; font-size: 0.73rem; color: #374151; padding: 20px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>🃏 S-Corp Gambling Tax Calculator</h1>
+    <p>Compare Sole Proprietor vs. S-Corporation — including state gambling loss rules</p>
+  </div>
+  <div class="state-warning" id="sw"><div class="warn-title">⚠️ <span id="wt"></span></div><p id="wx"></p></div>
+  <div class="grid">
+    <div class="card">
+      <h2>Gambling Income & Losses</h2>
+      <div class="form-group"><label>Gross Gambling Winnings</label><div class="dw"><span>$</span><input type="number" id="gW" value="300000" min="0" step="1000"></div></div>
+      <div class="form-group"><label>Gross Gambling Losses / Business Expenses</label><div class="dw"><span>$</span><input type="number" id="gL" value="200000" min="0" step="1000"></div></div>
+      <div class="form-group"><label>Other Household Income (W-2, etc.)</label><div class="dw"><span>$</span><input type="number" id="oi" value="0" min="0" step="1000"></div></div>
+      <div class="form-group"><label>Filing Status</label><select id="fs"><option value="s">Single</option><option value="m">Married Filing Jointly</option></select></div>
+    </div>
+    <div class="card">
+      <h2>S-Corp Parameters</h2>
+      <div class="form-group"><label>State of Residence</label>
+        <select id="st">
+          <option value="CT">Connecticut (CT) ⚠️ No gambling loss deduction</option>
+          <option value="MA">Massachusetts (MA) ⚠️ No gambling loss deduction</option>
+          <option value="IL">Illinois (IL) ⚠️ No gambling loss deduction</option>
+          <option value="WI">Wisconsin (WI) ⚠️ No gambling loss deduction</option>
+          <option value="NJ">New Jersey (NJ) ⚠️ No gambling loss deduction</option>
+          <option value="NY">New York (NY) — Allows losses</option>
+          <option value="CA">California (CA) — Allows losses</option>
+          <option value="TX">Texas (TX) — No state income tax</option>
+          <option value="FL">Florida (FL) — No state income tax</option>
+          <option value="NV">Nevada (NV) — No state income tax</option>
+          <option value="WA">Washington (WA) — No state income tax</option>
+          <option value="OT">Other State (~5%, allows losses)</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Reasonable Officer Salary</label><div class="dw"><span>$</span><input type="number" id="sal" value="60000" min="0" step="5000"></div></div>
+      <div class="form-group"><label>Annual S-Corp Admin Costs (CPA, payroll, filing)</label><div class="dw"><span>$</span><input type="number" id="adm" value="3500" min="0" step="500"></div></div>
+      <div class="note">💡 Typical costs: $800–$2,000 state fees + $1,500–$3,500 CPA/payroll = ~$2,500–$5,000/yr</div>
+    </div>
+  </div>
+  <div class="savings-banner">
+    <div class="slabel">Estimated Annual Tax Savings with S-Corp</div>
+    <div class="samount" id="ts">$0</div>
+    <div class="ssub" id="tsub">Enter your numbers above</div>
+  </div>
+  <div class="results-grid">
+    <div class="result-card">
+      <h3>📋 Sole Proprietor / Schedule C</h3>
+      <div class="rrow"><span class="rl">Net Gambling Income (Federal)</span><span class="rv" id="r1">—</span></div>
+      <div class="rrow"><span class="rl">Self-Employment Tax (15.3%)</span><span class="rv red" id="r2">—</span></div>
+      <div class="rrow"><span class="rl">Federal Income Tax</span><span class="rv red" id="r3">—</span></div>
+      <div class="rrow"><span class="rl">State Taxable Income</span><span class="rv" id="r4">—</span></div>
+      <div class="rrow"><span class="rl">State Income Tax</span><span class="rv red" id="r5">—</span></div>
+      <div class="rrow"><span class="rl" style="font-weight:700;color:#e2e8f0">Total Tax Burden</span><span class="rv blue" id="r6">—</span></div>
+    </div>
+    <div class="result-card">
+      <h3>🏢 S-Corporation</h3>
+      <div class="rrow"><span class="rl">Net Business Income</span><span class="rv" id="s1">—</span></div>
+      <div class="rrow"><span class="rl">Officer Salary (W-2)</span><span class="rv" id="s2">—</span></div>
+      <div class="rrow"><span class="rl">SE Tax on Salary Only</span><span class="rv red" id="s3">—</span></div>
+      <div class="rrow"><span class="rl">Federal Income Tax</span><span class="rv red" id="s4">—</span></div>
+      <div class="rrow"><span class="rl">State Income Tax</span><span class="rv red" id="s5">—</span></div>
+      <div class="rrow"><span class="rl">S-Corp Admin Costs</span><span class="rv red" id="s6">—</span></div>
+      <div class="rrow"><span class="rl" style="font-weight:700;color:#e2e8f0">Total Tax + Costs</span><span class="rv blue" id="s7">—</span></div>
+    </div>
+  </div>
+  <div class="breakdown-card">
+    <h2>📊 Detailed Savings Breakdown</h2>
+    <table>
+      <thead><tr><th>Component</th><th>Sole Prop</th><th>S-Corp</th><th>Savings</th></tr></thead>
+      <tbody>
+        <tr><td>Self-Employment Tax</td><td id="b1" class="neg">—</td><td id="b2" class="neg">—</td><td id="b3">—</td></tr>
+        <tr><td>Federal Income Tax</td><td id="b4" class="neg">—</td><td id="b5" class="neg">—</td><td id="b6">—</td></tr>
+        <tr><td>State Income Tax</td><td id="b7" class="neg">—</td><td id="b8" class="neg">—</td><td id="b9">—</td></tr>
+        <tr><td>S-Corp Admin Costs</td><td>$0</td><td id="b10" class="neg">—</td><td id="b11" class="neg">—</td></tr>
+        <tr><td><strong>Total</strong></td><td id="b12" class="neg">—</td><td id="b13" class="neg">—</td><td id="b14">—</td></tr>
+      </tbody>
+    </table>
+    <div class="ct-box" id="ctb"></div>
+  </div>
+  <div class="disc">⚖️ For educational purposes only. Consult a CPA or tax attorney before making any S-Corp election.<br>SE tax uses 92.35% net earnings adjustment + 15.3% (SS capped $176,100). State taxes use simplified estimates.</div>
+</div>
+<script>
+const SD={
+  CT:{n:"Connecticut",r:.069,bad:true,w:"Connecticut does NOT allow gambling losses as a state deduction.",d:"CT decoupled from federal gambling loss rules. As a sole proprietor, CT taxes you on GROSS winnings — losses don't offset state income. With an S-Corp, gambling becomes ordinary business activity. Net pass-through income (wins minus losses) flows to your CT return as business income, which CT does recognize net. This is the biggest CT advantage for professional gamblers."},
+  MA:{n:"Massachusetts",r:.09,bad:true,w:"Massachusetts taxes gambling winnings at a special 9% rate and does NOT allow loss deductions.",d:"MA disallows gambling losses and imposes a higher 9% rate on winnings. With S-Corp treatment, income may be characterized as ordinary business income potentially taxed at MA's standard 5% rate with losses recognized — a dual benefit."},
+  IL:{n:"Illinois",r:.0495,bad:true,w:"Illinois flat 4.95% income tax — does NOT allow gambling loss deductions.",d:"Illinois decoupled from federal treatment and disallows gambling loss deductions. S-Corp pass-through business income is taxed on net income, providing meaningful state savings."},
+  WI:{n:"Wisconsin",r:.0765,bad:true,w:"Wisconsin does NOT allow gambling losses as a state deduction.",d:"Wisconsin decoupled from federal gambling loss rules. S-Corp structure may allow net business income treatment at the state level."},
+  NJ:{n:"New Jersey",r:.0637,bad:true,w:"New Jersey does not allow gambling losses to offset winnings for state income tax purposes.",d:"NJ taxes gross gambling winnings without allowing losses as an offset. S-Corp structure may allow net business income treatment."},
+  NY:{n:"New York",r:.0685,bad:false,w:null,d:null},
+  CA:{n:"California",r:.093,bad:false,w:null,d:null},
+  TX:{n:"Texas",r:0,bad:false,w:null,d:null},
+  FL:{n:"Florida",r:0,bad:false,w:null,d:null},
+  NV:{n:"Nevada",r:0,bad:false,w:null,d:null},
+  WA:{n:"Washington",r:0,bad:false,w:null,d:null},
+  OT:{n:"Other State",r:.05,bad:false,w:null,d:null}
+};
+const g=id=>document.getElementById(id);
+function fmt(n){if(isNaN(n)||n==null)return"—";return(n<0?"-":"")+"$"+Math.round(Math.abs(n)).toLocaleString();}
+function fmtS(n){return(n>=0?"+":"-")+"$"+Math.round(Math.abs(n)).toLocaleString();}
+function fedTax(inc,m){
+  if(inc<=0)return 0;
+  const sd=m?29200:14600,t=Math.max(0,inc-sd);
+  const B=m?[[23200,.10],[94300,.12],[201050,.22],[383900,.24],[487450,.32],[731200,.35],[Infinity,.37]]:[[11600,.10],[47150,.12],[100525,.22],[191950,.24],[243725,.32],[609350,.35],[Infinity,.37]];
+  let tax=0,p=0;for(const[top,r]of B){if(t<=p)break;tax+=(Math.min(t,top)-p)*r;p=top;}return tax;
+}
+function seT(n){if(n<=0)return 0;const a=n*.9235;return Math.min(a,176100)*.124+a*.029;}
+function calc(){
+  const gW=+g("gW").value||0,gL=+g("gL").value||0,oi=+g("oi").value||0;
+  const sal=+g("sal").value||0,adm=+g("adm").value||0;
+  const mfj=g("fs").value==="m",st=SD[g("st").value];
+  const wd=g("sw");
+  if(st.w){wd.style.display="block";g("wt").textContent=st.n+" State Tax Alert";g("wx").textContent=st.d||st.w;}
+  else wd.style.display="none";
+  // Sole Prop
+  const spN=Math.max(0,gW-gL),spSE=seT(spN),spFed=fedTax(Math.max(0,spN-spSE/2+oi),mfj);
+  const spSI=st.bad?(gW+oi):(spN+oi),spST=spSI*st.r,spTot=spSE+spFed+spST;
+  // S-Corp
+  const scN=Math.max(0,gW-gL),effS=Math.min(sal,scN),scSE=seT(effS);
+  const scFed=fedTax(Math.max(0,scN-scSE/2+oi),mfj),scSI=scN+oi,scST=scSI*st.r,scTot=scSE+scFed+scST+adm;
+  const sav=spTot-scTot;
+  // Update sole prop
+  g("r1").textContent=fmt(spN);g("r2").textContent=fmt(spSE);g("r3").textContent=fmt(spFed);
+  g("r4").textContent=fmt(spSI);g("r5").textContent=fmt(spST);g("r6").textContent=fmt(spTot);
+  // Update scorp
+  g("s1").textContent=fmt(scN);g("s2").textContent=fmt(effS);g("s3").textContent=fmt(scSE);
+  g("s4").textContent=fmt(scFed);g("s5").textContent=fmt(scST);g("s6").textContent=fmt(adm);g("s7").textContent=fmt(scTot);
+  // Banner
+  g("ts").textContent=fmt(sav);
+  g("tsub").textContent=sav>0?"S-Corp saves you "+fmt(sav)+" per year after admin costs":sav<0?"S-Corp costs "+fmt(Math.abs(sav))+" more — try raising income or adjusting salary":"Break-even";
+  // Breakdown
+  const ses=spSE-scSE,feds=spFed-scFed,sts=spST-scST;
+  g("b1").textContent=fmt(spSE);g("b2").textContent=fmt(scSE);g("b3").textContent=fmtS(ses);g("b3").className=ses>=0?"pos":"neg";
+  g("b4").textContent=fmt(spFed);g("b5").textContent=fmt(scFed);g("b6").textContent=fmtS(feds);g("b6").className=feds>=0?"pos":"neg";
+  g("b7").textContent=fmt(spST);g("b8").textContent=fmt(scST);g("b9").textContent=fmtS(sts);g("b9").className=sts>=0?"pos":"neg";
+  g("b10").textContent=fmt(adm);g("b11").textContent=fmtS(-adm);
+  g("b12").textContent=fmt(spTot);g("b13").textContent=fmt(scTot);g("b14").textContent=fmtS(sav);g("b14").className=sav>=0?"pos":"neg";
+  // State callout
+  const cb=g("ctb");
+  if(st.bad){
+    cb.style.display="block";
+    cb.innerHTML="<strong>🎯 "+st.n+" S-Corp Advantage:</strong><br>As a sole prop, "+st.n+" taxes you on <strong>"+fmt(spSI)+"</strong> (gross winnings — losses disallowed at state level).<br>With an S-Corp, "+st.n+" taxes net pass-through business income of <strong>"+fmt(scSI)+"</strong>.<br><strong>State-only savings from S-Corp: "+fmt(sts)+"</strong> — stacked on top of federal SE tax savings.";
+  } else cb.style.display="none";
+}
+document.querySelectorAll("input,select").forEach(e=>{e.addEventListener("input",calc);e.addEventListener("change",calc);});
+calc();
+</script>
+</body>
+</html>
